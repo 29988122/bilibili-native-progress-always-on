@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Bilibili 全螢幕原生進度條常顯
 // @namespace    https://github.com/29988122/bilibili-native-progress-always-on
-// @version      0.2.2
-// @description  僅在 Bilibili 全螢幕或網頁全螢幕且控制列隱藏時，顯示原生底部進度條。
+// @version      0.2.3
+// @description  僅在 Bilibili 全螢幕或網頁全螢幕且控制列隱藏時，顯示原生底部進度條；若影片已有高能進度條則停用。
 // @author       jellycat-codex
 // @match        https://www.bilibili.com/video/*
 // @match        https://www.bilibili.com/bangumi/play/*
@@ -125,9 +125,79 @@ html.${ROOT_CLASS} .bpx-player-container[data-bnap-fullscreen="true"][data-ctrl-
     )
   }
 
+  function hasNativeHighEnergyProgress(container) {
+    const target = container || document
+
+    return Boolean(
+      target.querySelector(
+        [
+          ".bpx-player-pbp svg path",
+          ".bpx-player-pbp #bpx-player-pbp-curve-path path",
+          '.bpx-player-pbp [id*="pbp"][id*="curve"] path',
+          "#bilibili_pbp svg path",
+          "#bilibili_pbp_canvas",
+          "#pbp-curve-path path",
+        ].join(",")
+      )
+    )
+  }
+
+  function clearForcedEntity(entity) {
+    if (entity.dataset.bnapShadowForced !== "true") return
+
+    entity.removeAttribute("data-shadow-show")
+    delete entity.dataset.bnapShadowForced
+    entity.style.removeProperty("display")
+    entity.style.removeProperty("opacity")
+    entity.style.removeProperty("visibility")
+  }
+
+  function clearForcedBar(bar) {
+    if (bar.dataset.bnapBarForced !== "true") return
+
+    delete bar.dataset.bnapBarForced
+    bar.style.removeProperty("display")
+    bar.style.removeProperty("opacity")
+    bar.style.removeProperty("visibility")
+  }
+
+  function disableForcedProgress() {
+    const root = document.documentElement
+
+    if (root) root.classList.remove(ROOT_CLASS)
+
+    document.querySelectorAll(".bpx-player-container").forEach((container) => {
+      delete container.dataset.bnapFullscreen
+      container.querySelectorAll(".bpx-player-control-entity").forEach(clearForcedEntity)
+    })
+
+    document.querySelectorAll(".bilibili-player-area").forEach((area) => {
+      if (area.dataset.bnapProgressShadowForced === "true") {
+        area.classList.remove("progress-shadow-show")
+        delete area.dataset.bnapProgressShadowForced
+      }
+    })
+
+    document
+      .querySelectorAll(
+        [
+          ".bpx-player-shadow-progress-area",
+          ".squirtle-progress-bar",
+          ".bilibili-player-video-progress-shadow",
+          ".bilibili-player-video-bottom-area",
+        ].join(",")
+      )
+      .forEach(clearForcedBar)
+  }
+
   function forceNativeShadowProgress() {
     const root = document.documentElement
     if (!root) return
+
+    if (hasNativeHighEnergyProgress()) {
+      disableForcedProgress()
+      return
+    }
 
     root.classList.add(ROOT_CLASS)
     ensureStyle()
@@ -147,12 +217,8 @@ html.${ROOT_CLASS} .bpx-player-container[data-bnap-fullscreen="true"][data-ctrl-
           entity.style.setProperty("display", "block", "important")
           entity.style.setProperty("opacity", "1", "important")
           entity.style.setProperty("visibility", "visible", "important")
-        } else if (entity.dataset.bnapShadowForced === "true") {
-          entity.removeAttribute("data-shadow-show")
-          delete entity.dataset.bnapShadowForced
-          entity.style.removeProperty("display")
-          entity.style.removeProperty("opacity")
-          entity.style.removeProperty("visibility")
+        } else {
+          clearForcedEntity(entity)
         }
       })
     })
@@ -191,11 +257,8 @@ html.${ROOT_CLASS} .bpx-player-container[data-bnap-fullscreen="true"][data-ctrl-
           bar.style.setProperty("display", "block", "important")
           bar.style.setProperty("opacity", "1", "important")
           bar.style.setProperty("visibility", "visible", "important")
-        } else if (bar.dataset.bnapBarForced === "true") {
-          delete bar.dataset.bnapBarForced
-          bar.style.removeProperty("display")
-          bar.style.removeProperty("opacity")
-          bar.style.removeProperty("visibility")
+        } else {
+          clearForcedBar(bar)
         }
       })
   }
