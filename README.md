@@ -2,6 +2,8 @@
 
 一個給 Bilibili 播放器使用的 userscript。它只在「全螢幕」或「網頁全螢幕」且控制列進入 idle 隱藏狀態後，顯示播放器原生的底部細進度條。
 
+https://greasyfork.org/zh-TW/scripts/580014-bilibili-%E5%85%A8%E8%9E%A2%E5%B9%95%E5%8E%9F%E7%94%9F%E9%80%B2%E5%BA%A6%E6%A2%9D%E5%B8%B8%E9%A1%AF
+
 ## 行為
 
 - 非全螢幕不介入，維持 Bilibili 原本行為。
